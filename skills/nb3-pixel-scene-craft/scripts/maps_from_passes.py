@@ -33,7 +33,7 @@ def main():
     ap.add_argument('npz'); ap.add_argument('out'); ap.add_argument('--picture', default='')
     ap.add_argument('--soft', default='', help='more material words for leaves'); ap.add_argument('--ground', default='', help='more material words for stone ground')
     A = ap.parse_args()
-    z = np.load(A.npz, allow_pickle=True)
+    z = np.load(A.npz, allow_pickle=False)
     names = json.loads(str(z['names']))
     X, Y, Z = (z['Position_' + k].astype(float) for k in 'XYZ')
     N, mat, hit = z['Normal_Z'], z['MaterialIndex_X'].astype(int), z['Combined_A'] > .5

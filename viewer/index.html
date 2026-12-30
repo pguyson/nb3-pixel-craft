@@ -674,6 +674,15 @@
     // Playable Top-Down Arena State (logical 192x160 pixel world scaled 2x -> 384x320!)
     const arena = { x: 96, y: 92, dir: 0, moving: false, frame: 0, t: 0, patrolT: 0 };
     const keysDown = {};
+    const RAW_HTML = Symbol('rawHTML');
+    const rawHTML = (value) => ({ [RAW_HTML]: String(value) });
+    const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, c => ESCAPES[c]);
+    const html = (strings, ...values) => strings.raw.reduce((out, part, i) => {
+      if (i === values.length) return out + part;
+      const value = values[i], raw = value != null ? value[RAW_HTML] : undefined;
+      return out + part + (raw === undefined ? escapeHTML(value) : raw);
+    }, '');
 
     function drawMannequinCell(ctx, aid, persp, kind, rowIdx, fIdx, drawGuides = true) {
       const cfg = catalog.archetypes[aid];
@@ -709,7 +718,7 @@
         const card = document.createElement('div');
         card.className = 'arch-card' + (aid === st.arch ? ' active' : '');
         card.dataset.arch = aid;
-        card.innerHTML = `
+        card.innerHTML = html`
           <div class="arch-thumb"><canvas width="${a.cell}" height="${a.cell}" style="width:${a.cell <= 64 ? 64 : 64}px;height:${a.cell <= 64 ? 64 : 64}px"></canvas></div>
           <div class="arch-meta">
             <div class="arch-top">
@@ -756,7 +765,7 @@
           div.innerHTML = (CORNER_NOTES[idx] || '').replace(/\n/g, '<br/>');
         } else {
           div.className = 'cell' + (info.row === st.focusRow ? ' focus' : '');
-          div.innerHTML = `<span class="lbl">${info.label}</span><canvas width="64" height="64" style="width:130px;height:130px"></canvas>`;
+          div.innerHTML = html`<span class="lbl">${info.label}</span><canvas width="64" height="64" style="width:130px;height:130px"></canvas>`;
           dirCtxs[info.row] = { el: div, ctx: div.querySelector('canvas').getContext('2d') };
           div.addEventListener('click', () => {
             st.focusRow = info.row;
@@ -775,7 +784,7 @@
       for (let f = 0; f < 8; f++) {
         const d = document.createElement('div');
         d.className = 'fcell';
-        d.innerHTML = `<span class="lbl">F${f + 1}</span><canvas width="64" height="64" style="width:98px;height:98px"></canvas>`;
+        d.innerHTML = html`<span class="lbl">F${f + 1}</span><canvas width="64" height="64" style="width:98px;height:98px"></canvas>`;
         d.addEventListener('click', () => {
           st.playing = false;
           st.frame = f;
@@ -813,7 +822,7 @@
       const d = dirs[st.focusRow] || dirs[0];
       document.getElementById('side-arch-title').textContent = a.name;
       document.getElementById('side-arch-pill').textContent = `${a.cell}×${a.cell} · ${a.ratio}`;
-      document.getElementById('side-guide-box').innerHTML = `
+      document.getElementById('side-guide-box').innerHTML = html`
         <div><b>代表游戏：</b>${a.games}</div>
         <div style="margin-top:4px;"><b>站立身高：</b>${a.targetH}（脚底红线 y=${a.footY}）</div>
         <div style="margin-top:4px;"><b>NB3 2K 网格：</b>${a.nb3Grid[0]}×${a.nb3Grid[1]}（<span style="color:var(--mint)">${NB3_PX_NOTE[st.arch]}</span>）</div>
@@ -849,7 +858,7 @@
         const a = catalog.archetypes[aid];
         const card = document.createElement('div');
         card.className = 'cmp-card';
-        card.innerHTML = `
+        card.innerHTML = html`
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <b style="font-size:14px;color:var(--gold-soft);">${a.name}</b>
             <span class="pill">${a.cell}×${a.cell}</span>
@@ -894,7 +903,7 @@
       actionsCatalog.actions.forEach((act, idx) => {
         const card = document.createElement('div');
         card.className = 'act-card' + (idx === st.actSelectedIdx ? ' active' : '');
-        card.innerHTML = `
+        card.innerHTML = html`
           <div class="act-canvas-box">
             <span class="lbl">${act.dirs === 4 ? '真4向' : '2向'}</span>
             <canvas width="64" height="64" style="width:112px;height:112px"></canvas>
@@ -925,7 +934,7 @@
       const useNE = act.dirs === 4 && st.actDir >= 2 && act.ref2CardNE;
       const cardPath = useNE ? act.ref2CardNE : act.ref2CardSE;
       document.getElementById('act-panel-title').textContent = `${act.label} (${act.id})`;
-      document.getElementById('act-panel-meta').innerHTML = `
+      document.getElementById('act-panel-meta').innerHTML = html`
         <div><b>英文标识：</b>${act.enLabel}</div>
         <div style="margin-top:4px;"><b>方向规格：</b>${act.dirs === 4 ? '真 4 向（东南/西南正面 + 东北/西北背面，支持长桌对坐）' : '2 向（东南/西南镜像）'}</div>
         <div style="margin-top:4px;"><b>道具边界：</b>${act.propScope === 'none' ? '纯人体无道具（严防与场景家具重影）' : '轻量化手持物（茶杯/饭碗/点心）'}</div>
@@ -942,7 +951,7 @@
         const a = catalog.archetypes[aid];
         const card = document.createElement('div');
         card.className = 'cmp-card';
-        card.innerHTML = `
+        card.innerHTML = html`
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <b style="font-size:14px;color:var(--gold-soft);">${a.name}</b>
             <span class="pill">${a.cell}×${a.cell}</span>
@@ -1022,7 +1031,7 @@
       stylesMeta.styles.forEach((s, idx) => {
         const card = document.createElement('div');
         card.className = 'cmp-card';
-        card.innerHTML = `
+        card.innerHTML = html`
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <b style="font-size:14px;color:var(--gold-soft);">${idx + 1}. ${s.name}</b>
             <span class="pill">泄漏 ${s.leakPct.toFixed(2)}%</span>
@@ -1066,7 +1075,7 @@
         const a = catalog.archetypes[aid];
         const col = document.createElement('div');
         col.className = 'mtx-col-hdr';
-        col.innerHTML = `<div class="t">${a.name} (${a.cell}×${a.cell})</div><div class="s">${a.ratio} · 身高 ${a.targetH}</div>`;
+        col.innerHTML = html`<div class="t">${a.name} (${a.cell}×${a.cell})</div><div class="s">${a.ratio} · 身高 ${a.targetH}</div>`;
         hdr.appendChild(col);
       }
       mtxWrapEl.appendChild(hdr);
@@ -1076,7 +1085,7 @@
         row.className = 'mtx-row';
         const rh = document.createElement('div');
         rh.className = 'mtx-row-hdr';
-        rh.innerHTML = `
+        rh.innerHTML = html`
           <div>
             <div style="font-size:14px;font-weight:800;color:var(--gold-soft);">${s.name}</div>
             <div style="font-size:11px;color:var(--sky);margin-top:2px;">${s.enName}</div>
@@ -1091,7 +1100,7 @@
           const cm = matrixMeta.cells[key];
           const div = document.createElement('div');
           div.className = 'mtx-cell';
-          div.innerHTML = `
+          div.innerHTML = html`
             <span class="lbl" id="mtx-lbl-${key}"></span>
             <canvas width="${cm.cell}" height="${cm.cell}"></canvas>
             <span class="mtx-stat">${cm.minH}–${cm.maxH}px · 泄漏 ${cm.leakPct.toFixed(2)}%</span>
@@ -1125,7 +1134,7 @@
         card.className = 'td-char-card' + (idx === st.tdSelectedIdx ? ' active' : '');
         const z = TD_Z[ch.arch] || 2;
         const disp = ch.cell * z;
-        card.innerHTML = `
+        card.innerHTML = html`
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <div>
               <b style="font-size:14px;color:var(--gold-soft);">${ch.name}</b>
@@ -1138,12 +1147,12 @@
             </div>
           </div>
           <div class="td-4grid">
-            ${DIR_LBLS.map((dl, di) => `
+            ${rawHTML(DIR_LBLS.map((dl, di) => html`
               <div class="td-dcell">
                 <span class="lbl">${dl}</span>
                 <canvas data-d="${di}" width="${ch.cell}" height="${ch.cell}" style="width:${disp}px;height:${disp}px"></canvas>
               </div>
-            `).join('')}
+            `).join(''))}
           </div>
         `;
         card.addEventListener('click', () => {
@@ -1280,7 +1289,7 @@
         const am = archMeta[aid];
         const grp = document.createElement('div');
         grp.className = 'st-arch-group' + (am.featured ? ' featured' : '');
-        grp.innerHTML = `<div class="st-arch-hdr"><b style="color:${am.featured ? 'var(--gold)' : 'var(--gold-soft)'};font-size:13.5px;">${am.title}</b><span class="pill ${am.featured ? 'gold' : 'sky'}">整数 ${am.zoom}× 无损预览</span></div><div class="st-cards-3"></div>`;
+        grp.innerHTML = html`<div class="st-arch-hdr"><b style="color:${am.featured ? 'var(--gold)' : 'var(--gold-soft)'};font-size:13.5px;">${am.title}</b><span class="pill ${am.featured ? 'gold' : 'sky'}">整数 ${am.zoom}× 无损预览</span></div><div class="st-cards-3"></div>`;
         const grid = grp.querySelector('.st-cards-3');
         allStarters.forEach((item, idx) => {
           if (item.archetype !== aid) return;
@@ -1288,7 +1297,7 @@
           card.className = 'st-card' + (idx === selectedStarterIdx ? ' active' : '');
           card.dataset.sidx = idx;
           const sz = item.cell * am.zoom;
-          card.innerHTML = `
+          card.innerHTML = html`
             <div class="st-stage">
               <span class="lbl">${item.actualH}px · 漏色 ${item.leakPct.toFixed(2)}%</span>
               <img src="../${item.sprite}?${VER}" style="width:${sz}px;height:${sz}px;image-rendering:pixelated;" alt="${item.zhName}" />
@@ -1315,7 +1324,7 @@
       document.getElementById('st-sel-pill').textContent = `${item.cell}×${item.cell}`;
       document.getElementById('st-sel-meta').textContent = `实测身高 ${item.actualH}px · 混像素漏色 ${item.leakPct.toFixed(2)}% · 点击下方按钮一键复制 NB3 换人设 Prompt`;
       document.getElementById('st-sel-card').src = `../${item.nb3Card}?${VER}`;
-      document.getElementById('st-sel-paths').innerHTML = `<b>母版卡:</b> ${item.nb3Card}<br><b>8向白模:</b> ${item.iso8WalkRef2H0}<br><b>4向白模:</b> ${item.topdown4WalkRef2H0}`;
+      document.getElementById('st-sel-paths').innerHTML = html`<b>母版卡:</b> ${item.nb3Card}<br><b>8向白模:</b> ${item.iso8WalkRef2H0}<br><b>4向白模:</b> ${item.topdown4WalkRef2H0}`;
       document.getElementById('st-sel-prompt').value = item.restylePrompt;
     }
 

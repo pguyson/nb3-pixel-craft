@@ -15,8 +15,9 @@
  */
 
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 
 const W = 640, H = 360, TW = 256, TH = 144, GW = 1344, GH = 756;
 
@@ -33,7 +34,7 @@ const TILES = {
 };
 
 function parseFlags(args) {
-  const pos = [], flags = {};
+  const pos = [], flags = Object.create(null);
   for (let i = 0; i < args.length; i++) {
     if (args[i].startsWith('--')) {
       const k = args[i].slice(2);
@@ -44,18 +45,47 @@ function parseFlags(args) {
   return { pos, flags };
 }
 
+function magick(args, options = {}) {
+  // Every command starts with an input file; -- prevents a filename becoming an option.
+  return execFileSync('magick', ['--', ...args.map(String)], options);
+}
+
+function filePath(value) {
+  return path.resolve(String(value));
+}
+
+function withTempDir(fn) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nb3-pixel-'));
+  try { return fn(dir); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
+function integer(value, name) {
+  const text = String(value);
+  if (!/^-?\d+$/.test(text) || !Number.isSafeInteger(Number(text))) throw new Error(`${name} must be a safe integer`);
+  return Number(text);
+}
+
+function percentage(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0 || n > 100) throw new Error('percentage must be between 0 and 100');
+  return n;
+}
+
 function readRGB(pngPath, w, h) {
-  const buf = execSync(`magick "${pngPath}" -depth 8 rgb:-`, { maxBuffer: w * h * 4 });
+  pngPath = filePath(pngPath);
+  const buf = magick([pngPath, '-depth', '8', 'rgb:-'], { maxBuffer: w * h * 4 });
   if (buf.length !== w * h * 3) throw new Error(`Expected ${w*h*3} bytes, got ${buf.length} for ${pngPath}`);
   return new Uint8Array(buf);
 }
 
 function writeRGBtoPNG(rgb, w, h, pngPath) {
+  pngPath = filePath(pngPath);
   fs.mkdirSync(path.dirname(pngPath), { recursive: true });
-  const tmp = pngPath + '.raw.ppm';
-  fs.writeFileSync(tmp, Buffer.concat([Buffer.from(`P6\n${w} ${h}\n255\n`), Buffer.from(rgb.buffer, rgb.byteOffset, rgb.byteLength)]));
-  execSync(`magick "${tmp}" "${pngPath}"`);
-  fs.unlinkSync(tmp);
+  withTempDir((dir) => {
+    const tmp = path.join(dir, 'image.ppm');
+    fs.writeFileSync(tmp, Buffer.concat([Buffer.from(`P6\n${w} ${h}\n255\n`), Buffer.from(rgb.buffer, rgb.byteOffset, rgb.byteLength)]));
+    magick([tmp, pngPath]);
+  });
 }
 
 function statePaths(outDir) {
@@ -68,14 +98,14 @@ function statePaths(outDir) {
 }
 
 function cmdInit(flags) {
-  const guideImg = flags.guide;
-  const outDir = flags.out;
+  let guideImg = flags.guide, outDir = flags.out;
   if (!guideImg || !outDir) throw new Error('init requires --guide <1344x756.png> --out <dir>');
+  guideImg = filePath(guideImg); outDir = filePath(outDir);
   fs.mkdirSync(outDir, { recursive: true });
   const sp = statePaths(outDir);
 
   const basePng = path.join(outDir, '_base_640x360.png');
-  execSync(`magick "${guideImg}" -filter Mitchell -resize ${W}x${H}! "${basePng}"`);
+  magick([guideImg, '-filter', 'Mitchell', '-resize', `${W}x${H}!`, basePng]);
   const master = readRGB(basePng, W, H);
   const mask = new Uint8Array(W * H);
 
@@ -98,14 +128,15 @@ function cmdInit(flags) {
   fs.writeFileSync(sp.masterRgb, master);
   fs.writeFileSync(sp.maskBin, mask);
   writeRGBtoPNG(master, W, H, sp.masterPng);
-  execSync(`magick "${sp.masterPng}" -filter Point -resize 1920x1080! "${sp.master3x}"`);
+  magick([sp.masterPng, '-filter', 'Point', '-resize', '1920x1080!', sp.master3x]);
 }
 
 function cmdGuide(tileId, flags) {
+  if (!Object.hasOwn(TILES, tileId)) throw new Error(`Unknown tileId: ${tileId}. Valid: ${Object.keys(TILES).join(', ')}`);
   const t = TILES[tileId];
-  if (!t) throw new Error(`Unknown tileId: ${tileId}. Valid: ${Object.keys(TILES).join(', ')}`);
-  const guideImg = flags.guide, outDir = flags.out;
+  let guideImg = flags.guide, outDir = flags.out;
   if (!guideImg || !outDir) throw new Error('guide requires <TILE_ID> --guide <1344x756.png> --out <dir>');
+  guideImg = filePath(guideImg); outDir = filePath(outDir);
   const sp = statePaths(outDir);
   const master = new Uint8Array(fs.readFileSync(sp.masterRgb));
   const mask = new Uint8Array(fs.readFileSync(sp.maskBin));
@@ -113,7 +144,7 @@ function cmdGuide(tileId, flags) {
   const cx = Math.round(t.x * 2.1), cy = Math.round(t.y * 2.1);
   const cw = Math.round(TW * 2.1), ch = Math.round(TH * 2.1);
   const smoothPng = path.join(outDir, `_tmp_smooth_${tileId}.png`);
-  execSync(`magick "${guideImg}" -resize ${GW}x${GH}! -crop ${cw}x${ch}+${cx}+${cy} +repage -filter Mitchell -resize ${GW}x${GH}! "${smoothPng}"`);
+  magick([guideImg, '-resize', `${GW}x${GH}!`, '-crop', `${cw}x${ch}+${cx}+${cy}`, '+repage', '-filter', 'Mitchell', '-resize', `${GW}x${GH}!`, smoothPng]);
   const guide = readRGB(smoothPng, GW, GH);
   fs.unlinkSync(smoothPng);
 
@@ -138,20 +169,21 @@ function cmdGuide(tileId, flags) {
 }
 
 function cmdCommit(tileId, rawImgPath, flags) {
+  if (!Object.hasOwn(TILES, tileId) || !rawImgPath || !flags.out) throw new Error('commit requires <TILE_ID> <raw_img> --out <dir>');
   const t = TILES[tileId];
-  if (!t || !rawImgPath || !flags.out) throw new Error('commit requires <TILE_ID> <raw_img> --out <dir>');
-  const outDir = flags.out;
+  let outDir = flags.out;
+  rawImgPath = filePath(rawImgPath); outDir = filePath(outDir);
   const sp = statePaths(outDir);
   const master = new Uint8Array(fs.readFileSync(sp.masterRgb));
   const mask = new Uint8Array(fs.readFileSync(sp.maskBin));
 
   const rawCopy = path.join(outDir, `raw_${tileId}_1344x756.png`);
   const boxPng = path.join(outDir, `tile_${tileId}_256x144.png`);
-  execSync(`magick "${rawImgPath}" -resize ${GW}x${GH}! "${rawCopy}"`);
-  execSync(`magick "${rawCopy}" -filter Box -resize ${TW}x${TH}! "${boxPng}"`);
+  magick([rawImgPath, '-resize', `${GW}x${GH}!`, rawCopy]);
+  magick([rawCopy, '-filter', 'Box', '-resize', `${TW}x${TH}!`, boxPng]);
   if (tileId === 'C0') {
     const twin = path.join(outDir, 'master_swatch_5.25x_point.png');
-    execSync(`magick "${boxPng}" -filter Point -resize ${GW}x${GH}! "${twin}"`);
+    magick([boxPng, '-filter', 'Point', '-resize', `${GW}x${GH}!`, twin]);
     console.log(`Saved C0 Master Craft Twin -> ${twin}`);
   }
   const tile = readRGB(boxPng, TW, TH);
@@ -183,8 +215,8 @@ function cmdCommit(tileId, rawImgPath, flags) {
     }
   }
   if (anchorPx === 0) { bestDx = 0; bestDy = 0; bestMae = 0; }
-  const useDx = flags.dx !== undefined ? parseInt(flags.dx, 10) : bestDx;
-  const useDy = flags.dy !== undefined ? parseInt(flags.dy, 10) : bestDy;
+  const useDx = flags.dx !== undefined ? integer(flags.dx, '--dx') : bestDx;
+  const useDy = flags.dy !== undefined ? integer(flags.dy, '--dy') : bestDy;
   console.log(`[VERIFY ${tileId}] Anchor=${anchorPx}px, Shift=(${bestDx>=0?'+'+bestDx:bestDx},${bestDy>=0?'+'+bestDy:bestDy}), MAE=${bestMae.toFixed(2)}, Applied=(${useDx},${useDy})`);
 
   let written = 0;
@@ -208,15 +240,16 @@ function cmdCommit(tileId, rawImgPath, flags) {
   fs.writeFileSync(sp.masterRgb, master);
   fs.writeFileSync(sp.maskBin, mask);
   writeRGBtoPNG(master, W, H, sp.masterPng);
-  execSync(`magick "${sp.masterPng}" -filter Point -resize 1920x1080! "${sp.master3x}"`);
+  magick([sp.masterPng, '-filter', 'Point', '-resize', '1920x1080!', sp.master3x]);
   let totalDone = 0;
   for (let i = 0; i < mask.length; i++) if (mask[i]) totalDone++;
   console.log(`[COMMIT ${tileId}] +${written}px -> Total coverage: ${(totalDone/(W*H)*100).toFixed(1)}%`);
 }
 
 function cmdSeamAudit(flags) {
-  const outDir = flags.out;
+  let outDir = flags.out;
   if (!outDir) throw new Error('seam-audit requires --out <dir>');
+  outDir = filePath(outDir);
   const sp = statePaths(outDir);
   const pts = [
     ['TL', 132, 63], ['TR', 388, 63],
@@ -224,35 +257,49 @@ function cmdSeamAudit(flags) {
   ];
   const crops = pts.map(([n, x, y]) => {
     const p = path.join(outDir, `_seam_${n}.png`);
-    execSync(`magick "${sp.masterPng}" -crop 120x90+${x}+${y} +repage -filter Point -resize 360x270! "${p}"`);
+    magick([sp.masterPng, '-crop', `120x90+${x}+${y}`, '+repage', '-filter', 'Point', '-resize', '360x270!', p]);
     return p;
   });
   const top = path.join(outDir, '_seam_top.png'), bot = path.join(outDir, '_seam_bot.png');
   const outSheet = path.join(outDir, 'seam_audit_300pct.png');
-  execSync(`magick "${crops[0]}" -size 12x270 xc:#141a23 "${crops[1]}" +append "${top}"`);
-  execSync(`magick "${crops[2]}" -size 12x270 xc:#141a23 "${crops[3]}" +append "${bot}"`);
-  execSync(`magick "${top}" -size 732x12 xc:#141a23 "${bot}" -append "${outSheet}"`);
+  magick([crops[0], '-size', '12x270', 'xc:#141a23', crops[1], '+append', top]);
+  magick([crops[2], '-size', '12x270', 'xc:#141a23', crops[3], '+append', bot]);
+  magick([top, '-size', '732x12', 'xc:#141a23', bot, '-append', outSheet]);
   for (const f of [...crops, top, bot]) fs.unlinkSync(f);
   console.log('Saved 300% 4-junction seam audit ->', outSheet);
 }
 
 function cmdOverlay(flags) {
-  const pct = flags.pct || 50;
-  execSync(`magick "${flags.a}" -resize ${GW}x${GH}! /tmp/_ova.png && magick "${flags.b}" -resize ${GW}x${GH}! /tmp/_ovb.png && magick /tmp/_ova.png /tmp/_ovb.png -compose blend -define compose:args=${pct} -composite "${flags.out}" && rm -f /tmp/_ova.png /tmp/_ovb.png`);
-  console.log(`Saved ${pct}% alignment overlay -> ${flags.out}`);
+  if (!flags.a || !flags.b || !flags.out) throw new Error('overlay requires --a <imgA> --b <imgB> --out <overlay.png>');
+  const pct = percentage(flags.pct ?? 50), out = filePath(flags.out);
+  withTempDir((dir) => {
+    const a = path.join(dir, 'a.png'), b = path.join(dir, 'b.png');
+    magick([filePath(flags.a), '-resize', `${GW}x${GH}!`, a]);
+    magick([filePath(flags.b), '-resize', `${GW}x${GH}!`, b]);
+    magick([a, b, '-compose', 'blend', '-define', `compose:args=${pct}`, '-composite', out]);
+  });
+  console.log(`Saved ${pct}% alignment overlay -> ${out}`);
 }
 
 function cmdPatch(flags) {
-  const masterPath = flags.master, rawPath = flags.raw, outPath = flags.out;
-  const ox = parseInt(flags.ox, 10), oy = parseInt(flags.oy, 10);
-  const [x0, y0, x1, y1] = flags.roi.split(',').map(Number);
-  const thresh = parseInt(flags.thresh || '14', 10);
+  let masterPath = flags.master, rawPath = flags.raw, outPath = flags.out;
+  if (!masterPath || !rawPath || !outPath || !flags.roi) throw new Error('patch requires --master, --raw, --roi and --out');
+  masterPath = filePath(masterPath); rawPath = filePath(rawPath); outPath = filePath(outPath);
+  const ox = integer(flags.ox, '--ox'), oy = integer(flags.oy, '--oy');
+  if (ox < 0 || oy < 0 || ox + TW > W || oy + TH > H) throw new Error('patch offset is outside the master');
+  const roi = String(flags.roi).split(',');
+  if (roi.length !== 4) throw new Error('--roi must be x0,y0,x1,y1');
+  const [x0, y0, x1, y1] = roi.map((v, i) => integer(v, `--roi${i}`));
+  if (x0 < 0 || y0 < 0 || x1 >= TW || y1 >= TH || x0 > x1 || y0 > y1) throw new Error('ROI is outside the tile');
+  const thresh = integer(flags.thresh ?? '14', '--thresh');
+  if (thresh < 0) throw new Error('--thresh cannot be negative');
 
   const orig = readRGB(masterPath, W, H);
-  const tmp256 = '/tmp/_patch_tile_256.png';
-  execSync(`magick "${rawPath}" -filter Box -resize ${TW}x${TH}! "${tmp256}"`);
-  const tile = readRGB(tmp256, TW, TH);
-  fs.unlinkSync(tmp256);
+  const tile = withTempDir((dir) => {
+    const tmp256 = path.join(dir, 'tile.png');
+    magick([rawPath, '-filter', 'Box', '-resize', `${TW}x${TH}!`, tmp256]);
+    return readRGB(tmp256, TW, TH);
+  });
 
   // Measure shift against untouched pixels outside ROI
   let bestDx = 0, bestDy = 0, bestMae = 1e9;
@@ -311,30 +358,35 @@ function cmdPatch(flags) {
   }
   writeRGBtoPNG(out, W, H, outPath);
   const out3x = outPath.replace(/\.png$/, '_1920x1080_3x.png');
-  execSync(`magick "${outPath}" -filter Point -resize 1920x1080! "${out3x}"`);
+  magick([outPath, '-filter', 'Point', '-resize', '1920x1080!', out3x]);
   console.log(`[PATCH COMMIT] Surgically patched ${patched} logical px (${(patched/(W*H)*100).toFixed(2)}%) -> ${outPath}`);
 
   if (flags.cmp) {
     const rw = x1 - x0 + 1, rh = y1 - y0 + 1;
-    const w3 = rw * 3, h3 = rh * 3;
-    execSync(`magick "${masterPath}" -crop ${rw}x${rh}+${ox+x0}+${oy+y0} +repage -filter Point -resize ${w3}x${h3}! /tmp/_pb.png && \
-              magick "${outPath}" -crop ${rw}x${rh}+${ox+x0}+${oy+y0} +repage -filter Point -resize ${w3}x${h3}! /tmp/_pa.png && \
-              magick /tmp/_pb.png -size 12x${h3} xc:#141a23 /tmp/_pa.png +append "${flags.cmp}" && rm -f /tmp/_pb.png /tmp/_pa.png`);
-    console.log(`Saved 300% before/after patch comparison -> ${flags.cmp}`);
+    const w3 = rw * 3, h3 = rh * 3, cmpPath = filePath(flags.cmp);
+    withTempDir((dir) => {
+      const before = path.join(dir, 'before.png'), after = path.join(dir, 'after.png');
+      magick([masterPath, '-crop', `${rw}x${rh}+${ox+x0}+${oy+y0}`, '+repage', '-filter', 'Point', '-resize', `${w3}x${h3}!`, before]);
+      magick([outPath, '-crop', `${rw}x${rh}+${ox+x0}+${oy+y0}`, '+repage', '-filter', 'Point', '-resize', `${w3}x${h3}!`, after]);
+      magick([before, '-size', `12x${h3}`, 'xc:#141a23', after, '+append', cmpPath]);
+    });
+    console.log(`Saved 300% before/after patch comparison -> ${cmpPath}`);
   }
 }
 
 function cmdQuantize(flags) {
-  const inPath = flags.in, outPath = flags.out;
-  const colors = parseInt(flags.colors || '64', 10);
+  let inPath = flags.in, outPath = flags.out;
   if (!inPath || !outPath) throw new Error('quantize requires --in <png> --out <png> [--colors 64]');
-  const beforeK = execSync(`magick "${inPath}" -format "%k" info:`).toString().trim();
-  execSync(`magick "${inPath}" -colorspace Lab +dither -colors ${colors} -colorspace sRGB "${outPath}"`);
-  const afterK = execSync(`magick "${outPath}" -format "%k" info:`).toString().trim();
-  const dims = execSync(`magick "${outPath}" -format "%wx%h" info:`).toString().trim();
+  inPath = filePath(inPath); outPath = filePath(outPath);
+  const colors = integer(flags.colors ?? '64', '--colors');
+  if (colors < 1) throw new Error('--colors must be positive');
+  const beforeK = magick([inPath, '-format', '%k', 'info:']).toString().trim();
+  magick([inPath, '-colorspace', 'Lab', '+dither', '-colors', String(colors), '-colorspace', 'sRGB', outPath]);
+  const afterK = magick([outPath, '-format', '%k', 'info:']).toString().trim();
+  const dims = magick([outPath, '-format', '%wx%h', 'info:']).toString().trim();
   const [iw, ih] = dims.split('x').map(Number);
   const out3x = outPath.replace(/\.png$/, `_${iw*3}x${ih*3}_3x.png`);
-  execSync(`magick "${outPath}" -filter Point -resize ${iw*3}x${ih*3}! "${out3x}"`);
+  magick([outPath, '-filter', 'Point', '-resize', `${iw*3}x${ih*3}!`, out3x]);
   console.log(`[QUANTIZE] ${beforeK} -> ${afterK} Lab-clustered colors (no dither) -> ${outPath} (+ 3x: ${out3x})`);
 }
 

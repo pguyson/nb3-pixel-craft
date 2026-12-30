@@ -44,6 +44,8 @@ walkcheck(V, [(-1.6, -8.0, YARD)],                                   # where the
 
 ## 2. What only you know: `walk.py`
 
+This file is **data, not a program**. Use uppercase assignments containing literals (strings, numbers, lists, tuples and dictionaries); `dict(key=value)` is accepted too. Imports, function calls, expressions and other executable Python are rejected. If an older project used Python to calculate a setting, write the resulting value as a literal instead.
+
 | Name | Meaning |
 | --- | --- |
 | `NAME` | title of the place |

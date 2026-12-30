@@ -33,7 +33,7 @@ All in `scripts/`, Python with Pillow, NumPy and SciPy. ImageMagick and Node are
 | `maps_from_passes.py` | a Blender render of this kit → the five maps | see `painted-master.md`, step 0 |
 | `patch_1to1.py` | repair of one spot, overlay, 300 % strip | replaces the hand work of V6.2 and the tool of V4.0 |
 | `domino_tile_tools.py` | Mode B | `grid`, `hybrid-guide`, `verify-composite`, `seam-audit` |
-| `threejs_7pass_template.html` | a grey model without Blender | shows colour and maps on screen; saves only the camera data. Loads three.js from the internet |
+| `threejs_7pass_template.html` | a grey model without Blender | shows colour and maps on screen; saves only the camera data. Uses the vendored `scripts/three.module.js` (Three.js 0.165.0, MIT; keep it and `scripts/three.LICENSE` beside the template) |
 | `domino_pixel_pipeline.mjs` | the older Node.js pipeline (V4 to V5) | only for projects that were started with it; needs ImageMagick |
 
 Three rules for `commit` and `bridge-apply`:

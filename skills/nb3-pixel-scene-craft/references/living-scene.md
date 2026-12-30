@@ -10,7 +10,7 @@ Contents: 1 Set up · 2 Files and steps · 3 Numbers of the camera · 4 Plan the
 
 ## 1. Set up
 
-Needed: Blender 5.2 LTS (Cycles on the processor is enough), Python 3.12 or newer with `numpy scipy numba Pillow`, bash. Useful: Node 22 or newer (walk test, photos, film) and Chrome or Chromium (photos, film).
+Needed: Blender 5.2 LTS (Cycles on the processor is enough), Python 3.12 or newer with `numpy scipy numba Pillow openimageio`, bash. Useful: Node 22 or newer (walk test, photos, film) and Chrome or Chromium (photos, film). On an offline machine, install those Python packages from local wheels first, for example `uv pip install --no-index --find-links /path/to/wheels numpy scipy numba Pillow openimageio`.
 
 ```bash
 export SKILL=/path/to/nb3-pixel-scene-craft BLENDER=/path/to/blender PY=python3 PYTHONDONTWRITEBYTECODE=1      # export, or make.sh does not see them

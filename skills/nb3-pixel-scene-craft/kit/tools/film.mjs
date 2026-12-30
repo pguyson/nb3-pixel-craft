@@ -12,6 +12,7 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, statSync, wri
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spotExpression } from './film_lib.mjs';
 
 const [root, out, ...rest] = process.argv.slice(2), A = { t: 0, seconds: 6, fps: 12, zoom: 1, mood: 'morning' };
 for (let i = 0; i < rest.length; i++) { const k = rest[i].slice(2); A[k] = rest[i + 1] === undefined || rest[i + 1].startsWith('--') ? true : rest[++i]; }
@@ -38,7 +39,7 @@ try {
   let n = 0; const open = new Map();
   ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id && open.has(m.id)) { const [ok, no] = open.get(m.id); open.delete(m.id); m.error ? no(new Error(m.error.message)) : ok(m.result); } };
   const send = (method, params = {}, sessionId) => new Promise((ok, no) => { open.set(++n, [ok, no]); ws.send(JSON.stringify({ id: n, method, params, sessionId })); });
-  const { targetId } = await send('Target.createTarget', { url: `http://127.0.0.1:${server.address().port}/index.html?scene=${encodeURIComponent(A.scene)}&mood=${A.mood}` });
+  const { targetId } = await send('Target.createTarget', { url: `http://127.0.0.1:${server.address().port}/index.html?scene=${encodeURIComponent(A.scene)}&mood=${encodeURIComponent(A.mood)}` });
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
   const run = async (expression) => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
   for (let i = 0; !(await run('window.PAGE?.ready === true')); i++) { if (i > 600) throw new Error('the scene does not open: ' + await run('document.getElementById("say").textContent')); await wait(100); }
@@ -46,11 +47,7 @@ try {
     for (let i = 0; !(await run('!!PAGE.walker')); i++) { if (i > 100) throw new Error('no walk map'); await wait(100); }
     await run('PAGE.S.stop = true; PAGE.walk(true); ' + (A.crowd ? 'PAGE.crowd = PAGE.walker.crowd(); true' : 'true'));
     const names = await run('[...PAGE.walker.meta.sitAnchors.map((s) => s.id), ...Object.keys(PAGE.walker.meta.places)]');
-    const spot = (s) => {
-      if (/^-?[\d.]+,/.test(s)) return `[${s}]`;
-      if (!names.includes(s)) throw new Error(`"${s}" is no place and no seat of this scene. There are: ${names.join(', ')}`);
-      return `(PAGE.walker.meta.sitAnchors.find((q) => q.id === ${JSON.stringify(s)}) ?? PAGE.walker.meta.places[${JSON.stringify(s)}])`;
-    };
+    const spot = (s) => spotExpression(s, names);
     if (A.from) await run(`{ const w = PAGE.walker, s = ${spot(A.from)}, c = w.ground.cell(s.id ? [s.approach_x, s.approach_y, s.z] : s, .4); if (c >= 0) w.p = w.ground.pos(c); true }`);
     if (A.walk && !(await run(`PAGE.walker.go(${spot(A.walk)})`))) throw new Error('no way to ' + A.walk);
   }

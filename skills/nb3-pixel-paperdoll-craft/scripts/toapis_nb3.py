@@ -6,17 +6,49 @@
               JOBS.json = [{"out": "tree_a", "refs": ["card.png", "style.png"], "prompt": "..." or "prompt_file": "p.txt", "size": "16:9"}, ...]
 
 Key       TOAPIS_API_KEY from the environment, or --env-file FILE with one line TOAPIS_API_KEY=... The file lives outside every repository. The key is never printed.
+Base      --base must be HTTPS. The bearer key is sent only to api.toapis.com; a custom HTTPS endpoint receives no key.
 Money     every order costs. --cap (US dollars, default 10) is counted over the record DIR/toapi_ledger.json, orders still running included; past it nothing starts.
           An output that exists already is skipped, so the same command can be run again after an interruption. A refused order costs nothing.
 Errors    503: one new try after 15 s. 429 (too many) and every other refusal: no new try, read the message.
 """
-import argparse, fcntl, hashlib, json, os, sys, threading, time, urllib.error, urllib.request, uuid
+import argparse, fcntl, hashlib, json, os, sys, threading, time, urllib.error, urllib.request, urllib.parse, uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 PRICE = {'1K': .02, '2K': .025, '4K': .04}                        # US dollars a picture, December 2026: look at the price list before a large order
 AGENT = {'User-Agent': 'python-client/1.0'}
+DEFAULT_BASE = 'https://api.toapis.com/v1'
 LK = threading.Lock()
+
+
+def base_url(value):
+    u = urllib.parse.urlsplit(value)
+    if u.scheme != 'https' or not u.hostname or u.username or u.password or u.query or u.fragment:
+        raise ValueError('--base must be an HTTPS URL without credentials, query, or fragment')
+    try:
+        u.port
+    except ValueError:
+        raise ValueError('--base has an invalid port')
+    return value.rstrip('/')
+
+
+def same_origin(a, b):
+    x, y = urllib.parse.urlsplit(a), urllib.parse.urlsplit(b)
+    port = lambda u: u.port or (443 if u.scheme == 'https' else 80)
+    return (x.scheme, x.hostname, port(x)) == (y.scheme, y.hostname, port(y))
+
+
+class SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if urllib.parse.urlsplit(newurl).scheme != 'https':
+            return None
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None and not same_origin(req.full_url, newurl):
+            for h in (new.headers, new.unredirected_hdrs):
+                for k in list(h):
+                    if k.lower() == 'authorization':
+                        del h[k]
+        return new
 
 
 def key(env_file):
@@ -33,6 +65,9 @@ def key(env_file):
 class Desk:
     def __init__(s, a, state):
         s.a, s.key, s.dir = a, key(a.env_file), Path(state)
+        s.base = base_url(a.base)
+        s.auth = same_origin(s.base, DEFAULT_BASE)
+        s.opener = urllib.request.build_opener(SafeRedirectHandler())
         s.dir.mkdir(parents=True, exist_ok=True)
         s.ledger, s.urls = s.dir / 'toapi_ledger.json', s.dir / 'toapi_urls.json'
 
@@ -49,10 +84,12 @@ class Desk:
         t = f.with_suffix('.tmp'); t.write_text(json.dumps(d, indent=1)); t.replace(f)
 
     def call(s, path, body=None, kind='application/json'):
-        h = {'Authorization': 'Bearer ' + s.key, **AGENT, **({'Content-Type': kind} if body else {})}
+        h = {**AGENT, **({'Content-Type': kind} if body else {})}
+        if s.auth:
+            h['Authorization'] = 'Bearer ' + s.key
         for again in (True, False):
             try:
-                with urllib.request.urlopen(urllib.request.Request(s.a.base + path, data=body, headers=h), timeout=90) as f:
+                with s.opener.open(urllib.request.Request(s.base + path, data=body, headers=h), timeout=90) as f:
                     return json.loads(f.read())
             except urllib.error.HTTPError as e:
                 t = e.read()[:400].decode(errors='replace')
@@ -127,7 +164,7 @@ def main():
     ap.add_argument('--jobs'); ap.add_argument('--out-dir', default='.'); ap.add_argument('--par', type=int, default=4)
     ap.add_argument('--size', default='16:9', help='aspect ratio: 16:9, 4:3, 1:1, 3:4, 9:16'); ap.add_argument('--resolution', default='2K', choices=list(PRICE))
     ap.add_argument('--model', default='gemini-nano-banana-3'); ap.add_argument('--env-file'); ap.add_argument('--cap', type=float, default=float(os.environ.get('TOAPIS_CAP', 10)))
-    ap.add_argument('--record', default='', help='folder of the cost record; default: beside the output'); ap.add_argument('--base', default='https://api.toapis.com/v1')
+    ap.add_argument('--record', default='', help='folder of the cost record; default: beside the output'); ap.add_argument('--base', default=DEFAULT_BASE, help='HTTPS endpoint; the key is sent only to api.toapis.com')
     ap.add_argument('--poll', type=float, default=5, help=argparse.SUPPRESS); ap.add_argument('--wait', type=float, default=15, help=argparse.SUPPRESS)
     A = ap.parse_args()
     if bool(A.jobs) == bool(A.out) or (A.out and not A.prompt_file):

@@ -4,9 +4,9 @@
 PICTURE shows the result over the still. PASSES (the passes the still was made from) give the light on people: warm under a lamp, dim in the shade.
 
 Places where a person would be hidden from the viewer (behind a house) are closed, a step or two behind something is fine.
-2_my_place/walk.py holds what only a person can know about that scene: where one arrives, what is closed, more seats, passages.
+2_my_place/walk.py holds literal settings about that scene: where one arrives, what is closed, more seats, passages. It is data, not an executable program.
 """
-import heapq, json, math, os, sys, zlib
+import ast, heapq, json, math, os, sys, zlib
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
@@ -15,6 +15,50 @@ HERE = os.path.dirname(os.path.abspath(__file__)); R2, S34, S38 = math.sqrt(.5),
 FOOT, HIP = 58, 45                                                                                # rows of a 64 x 64 figure (studio_64 of the character skill): the one that touches the ground, and the one that lies on a seat
 PXM, STEP, ZOFF, DOFF, DSC, BIAS = 32., .36, 40., 64., 100., .14                                  # heights from -40 m up
 DIRS = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW']
+
+
+def _literal(node):
+    """Read a setting without evaluating Python code (dict(...) is the only call allowed)."""
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == 'dict':
+        if node.args:
+            raise ValueError('dict settings use keyword entries only')
+        out = {}
+        for kw in node.keywords:
+            if kw.arg is None:
+                raise ValueError('dict settings cannot use ** expansion')
+            out[kw.arg] = _literal(kw.value)
+        return out
+    if isinstance(node, ast.List):
+        return [_literal(e) for e in node.elts]
+    if isinstance(node, ast.Tuple):
+        return tuple(_literal(e) for e in node.elts)
+    if isinstance(node, ast.Dict):
+        if any(k is None for k in node.keys):
+            raise ValueError('dictionary settings cannot use ** expansion')
+        return {_literal(k): _literal(v) for k, v in zip(node.keys, node.values)}
+    return ast.literal_eval(node)
+
+
+def load_walk_settings(path):
+    """Load literal uppercase assignments; imports, calls and other executable statements are rejected."""
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding='utf8') as f:
+        tree = ast.parse(f.read(), filename=path)
+    out = {}
+    for node in tree.body:
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+            continue
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            name, value = node.targets[0].id, node.value
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.value is not None:
+            name, value = node.target.id, node.value
+        else:
+            raise ValueError('walk.py may contain only literal settings assignments')
+        if not name.isupper():
+            raise ValueError('walk.py setting names must be uppercase: ' + name)
+        out[name] = _literal(value)
+    return out
 
 
 def flood(Z, starts):
@@ -63,7 +107,7 @@ def shine(live, moods, W, H, floor, passes, C, cell=16):
     """how light falls on somebody who stands at a place: the picture there against its own plain colours (the morning picture where there are no passes); a grid of cell px, 128 = as drawn"""
     pic = {m: np.asarray(Image.open(os.path.join(live, 'still_%s.webp' % m)).convert('RGB').resize((W, H))).astype(float) + 3 for m in moods}; g = lambda a, s: ndi.gaussian_filter(a, s)
     if passes and os.path.exists(passes):
-        d = np.load(passes); a = np.stack([d['DiffuseColor_' + c] for c in 'RGB'], 2).clip(0, 1); plain = np.where(a <= .0031308, 12.92 * a, 1.055 * np.maximum(a, 1e-6) ** (1 / 2.4) - .055) * 255 + 3; ok = floor & (plain.sum(2) > 60)
+        d = np.load(passes, allow_pickle=False); a = np.stack([d['DiffuseColor_' + c] for c in 'RGB'], 2).clip(0, 1); plain = np.where(a <= .0031308, 12.92 * a, 1.055 * np.maximum(a, 1e-6) ** (1 / 2.4) - .055) * 255 + 3; ok = floor & (plain.sum(2) > 60)
     else: plain, ok = pic[moods[0]], floor
     out = {}; w8 = ok.astype(float)
     for m in moods:
@@ -80,9 +124,12 @@ def shine(live, moods, W, H, floor, passes, C, cell=16):
 
 
 def main(scene, npz, pic=None, passes=None):
-    sc = os.path.join(HERE, '..', scene); C = {}
-    if os.path.exists(os.path.join(sc, 'walk.py')): exec(open(os.path.join(sc, 'walk.py'), encoding='utf8').read(), C)
-    d = np.load(npz); Z = d['z'].astype(float); cx, cy, cz, W, H = d['view']; W, H = int(W), int(H); g, x0, y0 = float(d['cell']), float(d['xmin']), float(d['ymin']); E = json.loads(str(d['extra']))
+    sc = os.path.join(HERE, '..', scene)
+    try:
+        C = load_walk_settings(os.path.join(sc, 'walk.py'))
+    except (OSError, SyntaxError, ValueError) as e:
+        raise SystemExit('walk.py: %s' % e)
+    d = np.load(npz, allow_pickle=False); Z = d['z'].astype(float); cx, cy, cz, W, H = d['view']; W, H = int(W), int(H); g, x0, y0 = float(d['cell']), float(d['xmin']), float(d['ymin']); E = json.loads(str(d['extra']))
     px = lambda x, y, z: (W / 2 + PXM * R2 * ((x - cx) + (y - cy)), H / 2 + PXM * (R2 * .5 * ((x - cx) - (y - cy)) - (z - cz) * S34))
     s = d['s'].astype(float); card = np.zeros((H, W), bool)
     dp = os.path.join(sc, '..', 'live', scene, 'depth.png')

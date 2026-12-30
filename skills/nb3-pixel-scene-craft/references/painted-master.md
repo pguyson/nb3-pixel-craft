@@ -48,7 +48,9 @@ python3 ../_kit/pixelize.py work/run/t_morning.npz work/run/t_morning.png --look
 python3 SKILL/scripts/maps_from_passes.py work/run/t_morning.npz maps --picture work/run/t_morning.png
 ```
 
-`maps/` then holds `01_color`, `02_hard_mask`, `05_walk_nav`, `05_depth16`, `06_water_map` and `06_scene_meta.json`. `scripts/threejs_7pass_template.html` is the way without Blender; it shows the passes on screen but saves only the camera data, so the maps have to be stored by hand.
+`maps/` then holds `01_color`, `02_hard_mask`, `05_walk_nav`, `05_depth16`, `06_water_map` and `06_scene_meta.json`. `scripts/threejs_7pass_template.html` is the way without Blender; it shows the passes on screen but saves only the camera data, so the maps have to be stored by hand. It imports `./three.module.js`, so keep that vendored file and `three.LICENSE` beside the template; no CDN is needed.
+
+For an offline machine, install the Python packages from local wheels before running the commands (for example `uv pip install --no-index --find-links /path/to/wheels pillow numpy scipy numba openimageio`), and install Node, Chrome/Chromium and ImageMagick from your local packages. The scene template itself needs no network access.
 
 ![the passes of a grey model: empty shell, with furniture, one colour per thing, what stands in front, depth and ground, figures for scale](../samples/greybox_passes.png)
 

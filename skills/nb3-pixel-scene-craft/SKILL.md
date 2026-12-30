@@ -12,7 +12,7 @@ description: >-
   新场景、像素场景、地图、灰模转像素、早中晚灯光、让场景动起来、可行走地面、修接缝。
   Not for a single prop, plant or animal, nor for a character.
 license: Pictures CC0-1.0, code and text MIT. See LICENSE.
-compatibility: Road 1 needs Blender 5.2 and Python 3.12 with numpy, scipy, numba and Pillow; Node 22 and Chrome for tests and films. Road 2 needs Python and an image model that takes pictures (Nano Banana 3).
+compatibility: Road 1 needs Blender 5.2 and Python 3.12 with numpy, scipy, numba, Pillow and openimageio; Node 22 and Chrome for tests and films. Road 2 needs Python and an image model that takes pictures (Nano Banana 3).
 ---
 
 # Pixel scenes (`nb3-pixel-scene-craft`, V7.0)
@@ -58,7 +58,7 @@ If one of them is not installed, say so and go on with what is described here.
 ## Road 1 in short
 
 ```bash
-export SKILL=/path/to/nb3-pixel-scene-craft BLENDER=/path/to/blender PY=python3      # Blender 5.2; Python 3.12 with numpy scipy numba Pillow
+export SKILL=/path/to/nb3-pixel-scene-craft BLENDER=/path/to/blender PY=python3      # Blender 5.2; Python 3.12 with numpy scipy numba Pillow openimageio
 #   macOS: BLENDER=/Applications/Blender.app/Contents/MacOS/Blender
 $PY $SKILL/scripts/new_project.py my_town                                             # my_town/_kit, my_town/1_heron_mill, my_town/live
 cd my_town/1_heron_mill && ./make.sh                                                  # about ten minutes on two busy cores: three renders, pixels, movement, walk map
