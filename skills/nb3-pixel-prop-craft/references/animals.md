@@ -33,6 +33,8 @@ $PY $SKILL/scripts/toapis_nb3.py --out crab_a.png --prompt-file crab.txt --refs 
 $PY $SKILL/scripts/starter_animal.py cells crab_a.png crab crab --row 0 --width 130 --order 0,1,0,2 --stand --fps 6
 ```
 
+For a keyless AGY run, use `scripts/agy_image.py` as shown in `image-model.md`; capture its printed path and pass that instead of `crab_a.png`.
+
 You get `crab_0.png …` (all of one size), `crab_strip.png`, `crab.gif` (4x, for the eye) and `crab.json`. `samples/duck_sheet.png` is such a sheet to practise with.
 
 - `--width`: how many pixels wide the whole sheet becomes. **It decides how large the animal is.** Run it once, read the printed frame size, change it.

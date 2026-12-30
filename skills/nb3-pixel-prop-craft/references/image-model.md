@@ -35,8 +35,15 @@ $PY $SKILL/scripts/prop_tool.py over painted/book_box_final.png out/book_box_fin
 $PY $SKILL/scripts/check_sprite.py book_box_new.png --metres 0.96 1.1 1.99
 ```
 
+**AGY CLI alternative (no ToAPIs key):** capture the printed path, since AGY may return JPEG.
+
+```bash
+A="$($PY $SKILL/scripts/agy_image.py --out a.png --prompt-file card.txt --refs card.png my_best_art.png --size 16:9 --resolution 2K)"
+$PY $SKILL/scripts/prop_tool.py sheet "$A" painted --layout card.json
+```
+
 - **Try the way back before you spend money:** the card is a perfect answer to itself. `prop_tool.py sheet card.png test --layout card.json` has to print `moved: [0, 0]` for everything.
-- No key: give `card.png` and `card.txt` to any image tool that takes a picture, save the answer as PNG or JPEG, go on with step 3.
+- For another image tool without a key, give `card.png` and `card.txt` to it, save the answer as PNG or JPEG, and go on with step 3.
 - No second picture: leave out `--style` and the second file; the text changes by itself.
 - For a thing that shall stand in a 3D scene and take its light and shadow there, use `_kit/pvown.py` of `nb3-pixel-scene-craft`: the same way, but it also remembers where in 3D every pixel lies.
 
@@ -107,8 +114,9 @@ Answers in 2K are 2720 x 1530 (wide) or 1752 x 2336 (3:4, upright) with the scri
 
 ## 8. Money
 
-- One picture costs about .02 US dollars in 1K, .025 in 2K, .04 in 4K. 2K is enough. 60 to 75 things with repeats came to between 1.5 and 2.3 dollars.
-- First the list: how many pictures, what they cost. Then wait for a yes.
+- One picture costs about .02 US dollars in 1K, .025 in 2K, .04 in 4K with ToAPIs. 2K is enough. 60 to 75 things with repeats came to between 1.5 and 2.3 dollars.
+- With `agy_image.py`, generation uses your Antigravity quota instead of those dollar figures. AGY may choose JPEG and its own resolution; use the printed path and measure the grid again.
+- First the list: how many pictures, what the chosen backend costs. Then wait for a yes.
 - `toapis_nb3.py` keeps a record (`toapi_ledger.json`) and starts nothing past `--cap` (10 dollars unless you say otherwise). A picture that is there already is not ordered again, so the same command can be run after an interruption.
 - Many at once: `--jobs jobs.json --out-dir raw --par 4`.
 - Error 503: one new try after 15 seconds. 429 (too many): no new try. A message about unusual activity: stop at once and tell the person the account belongs to.

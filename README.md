@@ -59,7 +59,7 @@ You only want a part of it? [Other ways to install](./docs/TECHNICAL.md#-install
 
 **3. Look, correct, continue.** The agent makes one small test first. You look at it and say what is wrong. Only then does it make the rest.
 
-You need no drawing skill and no knowledge of 3D. You need an AI agent that can run programs on your computer. For painted pictures it also needs a way to Nano Banana 3: its own image tool, a key, or a web page where you save the pictures by hand.
+You need no drawing skill and no knowledge of 3D. You need an AI agent that can run programs on your computer. For painted pictures it also needs a way to Nano Banana 3: its own image tool, the authenticated `agy` CLI (no API key), a key, or a web page where you save the pictures by hand. The fork's `tools/agy_image.py` and each sister skill's `scripts/agy_image.py` provide a one-image AGY backend; AGY may choose JPEG and its own resolution, so use the printed path and run the usual QC.
 
 ---
 
@@ -302,7 +302,7 @@ The hardest part of a cosy game: somebody sits down, and it looks right. The kit
 
 ## What it costs
 
-The kit is free. You pay only for pictures that Nano Banana 3 paints, at your own account, about US$0.025 each.
+The kit is free. The dollar figures below are ToAPIs prices (about US$0.025 per 2K picture). With `agy_image.py`, generation uses your Antigravity quota instead; tell the user which backend and cost to expect before the pilot.
 
 | | Pictures | About |
 |---|---|---|
@@ -346,11 +346,11 @@ You are the agent that reads this for somebody? Do it like this.
 
 **2. Rules for all of them**
 
-- Say how many pictures you want to order and what they cost. Wait for a yes.
+- Say how many pictures you want to generate and what the chosen backend costs. Wait for a yes.
 - One small test first, then the rest.
 - Never write into the folder of the skill. Work in a folder of the user's project.
 - Send only pictures to the image model that the user owns or may use. Never those of another game.
-- A key stays in a file outside the project. Never print it, never commit it.
+- A ToAPIs key stays in a file outside the project. Never print it, never commit it; AGY uses its own saved authentication instead.
 - Never enlarge, turn or smooth a finished pixel picture. Whole pixels only.
 - Run the checks, then look at the result yourself, three times enlarged. Say what you did not check.
 

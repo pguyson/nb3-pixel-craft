@@ -11,7 +11,7 @@ description: >-
   新物件、家具、摆件、道具、植物、小动物、可爱的宠物、循环动画、抠图、去粉边、对齐像素格、精致一点。
   Not for a whole place or map, not for people and their clothes.
 license: Pictures CC0-1.0, code and text MIT. See LICENSE.
-compatibility: Python 3.12 with numpy, scipy, Pillow (and numba for the 3D way). Blender 5.2 for props built in 3D; an image model that takes pictures (Nano Banana 3) for painted ones. Cutting, bending and checking need neither.
+compatibility: Python 3.12 with numpy, scipy, Pillow (and numba for the 3D way). Blender 5.2 for props built in 3D; an image model that takes pictures (Nano Banana 3) for painted ones. `scripts/agy_image.py` uses authenticated Antigravity CLI without a ToAPIs key. Cutting, bending and checking need neither.
 ---
 
 # Props, plants and small animals (`nb3-pixel-prop-craft`)
@@ -42,7 +42,7 @@ What comes out can go straight into a game: PNG with a clear background, the rig
 4. **Clear or opaque, nothing between.** The colour of clear pixels is zero.
 5. **Take what is there first.** A good picture the game already has, 1:1, is quicker than a new one and keeps the style together.
 6. **Only your own or licensed pictures go to the image model.** Never one of another game, not even "only for the style": its shapes creep in, and it is not yours.
-7. **Pictures cost money.** Say how many and what they cost (about 2.5 US cents each in 2K), and wait for a yes. The key lies in a file outside the project, is never printed and never committed.
+7. **Say before generating and wait for a yes.** ToAPIs pictures cost about 2.5 US cents each in 2K; `agy_image.py` uses your Antigravity quota instead. A ToAPIs key lies in a file outside the project, is never printed and never committed, and is needed only for that backend.
 8. **Hold it next to the best finished piece of the game at 3x** before you show it, and say yourself what is not good enough yet.
 9. Checks that pass say that nothing is technically wrong. **They do not say that it looks good.**
 
@@ -84,7 +84,14 @@ $PY $SKILL/scripts/prop_tool.py card card.png out/book_box_final.png --world "a 
 $PY $SKILL/scripts/toapis_nb3.py --out answer.png --prompt-file card.txt --refs card.png --size 16:9 --resolution 2K --env-file /outside/the/project/keys.env
 $PY $SKILL/scripts/prop_tool.py sheet answer.png painted --layout card.json           # back on your pixel grid: painted/book_box_final.png
 ```
-No key? Give `card.png` and `card.txt` to any image tool that takes a picture and a text, save the answer, go on with `sheet`.
+**AGY CLI alternative (no ToAPIs key):** capture the real path because AGY may return JPEG even when `--out` ends in `.png`.
+
+```bash
+A="$($PY $SKILL/scripts/agy_image.py --out answer.png --prompt-file card.txt --refs card.png --size 16:9 --resolution 2K)"
+$PY $SKILL/scripts/prop_tool.py sheet "$A" painted --layout card.json
+```
+
+For another image tool, give `card.png` and `card.txt` to it, save the answer as PNG or JPEG, and go on with `sheet`.
 
 **An animal** (one row of poses → a loop):
 ```bash
@@ -119,7 +126,7 @@ Then look yourself: once at real size, once at 3x, once in the scene. When you h
 | Path | Holds |
 | --- | --- |
 | `references/` | the four guides of the table above; read the one you need |
-| `scripts/` | `preflight starter_prop prop_tool check_sprite starter_animal pet_sheet pet_walk check_pet_sheet toapis_nb3` |
+| `scripts/` | `preflight starter_prop prop_tool check_sprite starter_animal pet_sheet pet_walk check_pet_sheet toapis_nb3 agy_image` |
 | `kit/` | the parts for the 3D, the pixel stage, the cutting. The same files as in `nb3-pixel-scene-craft`, so a prop made here fits into its scenes |
 | `samples/` | what the commands above need, and pictures made with this skill |
 | `tests/` | `python3 -m unittest discover -s SKILL/tests` |

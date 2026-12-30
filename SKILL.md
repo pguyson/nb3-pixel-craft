@@ -64,10 +64,19 @@ Every sister folder is complete by itself and may be copied alone. Inside a sist
    - **Starting Point**: Restyle one of our bundled **Style Starters** (or a locked `side2` style master!) OR use the user's own character photo / sprite (`ref1`)?
    - **Animation Scope**: Single-direction **Pilot Test** (**2 calls**!), full **Walk** cycle, **Walk + Run + Idle (+ Jump for `side2`)**, or **Universal Everyday NPC Actions** (`studio_64`, 1–2 calls each)?
 2. **Strict Workspace Isolation** — **NEVER write user character files into the installed Skill directory!** Create a clean output folder inside the user's current project workspace (e.g., `./pixel_chars/<char_id>/{raw,strips,out}`) and only **read** `starters/`, `mannequins/`, and `tools/` from `<SKILL_DIR>`.
-3. **Mandatory Pilot Gate (Anti-Waste Brake)** — **Say how many pictures you want to order and what they cost (about US$0.025 each at 2K), and wait for a yes.** Always verify **Step 1 (`ref1` character design)** AND **1 canonical direction (`SE` for `iso8`, `S` for `topdown4`, `R` for `side2`)** with the user BEFORE batch-generating remaining directions or cycles!
-4. **Dual-Channel NB3 Execution (Works Everywhere!)**:
+3. **Mandatory Pilot Gate (Anti-Waste Brake)** — **Say how many pictures you want to generate and what the chosen backend costs, and wait for a yes.** ToAPIs pictures are about US$0.025 each at 2K; `agy_image.py` uses your Antigravity quota instead. Always verify **Step 1 (`ref1` character design)** AND **1 canonical direction (`SE` for `iso8`, `S` for `topdown4`, `R` for `side2`)** with the user BEFORE batch-generating remaining directions or cycles!
+4. **Generation Channels (Works Everywhere!)**:
    - **Mode A (Automatic — Agent has image generation tool / API)**: Agent invokes Nano Banana 3 directly (**`4:3`, `2K`** for single-shot `2×4` cards; **`16:9`, `2K`** for `side2` `1×4`, `heroic_128` `h0/h1`, or 4-frame actions; **`1:1`, `1K`** for `ref1`), then runs extraction & assembly automatically.
    - **Mode B (Zero-API Web Relay — Claude Code / Cursor / Gemini / Flow web)**: Agent outputs exact local file paths for **Image 1** and **Image 2** (`mannequins/.../ref2_*.png`) plus the ready-to-copy prompt, tells the user where to save each downloaded image inside `./pixel_chars/<char_id>/raw/`, and once saved runs `extract_nb3_strip.py` + `assemble_sheet.py` automatically!
+   - **Mode C (Antigravity CLI / `agy`, no API key)**: With `agy` installed and authenticated, write the selected prompt template to a file and run one bounded generation:
+     ```bash
+     python3 <SKILL_DIR>/tools/agy_image.py \
+       --out pixel_chars/<char>/raw/<char>_SE_2x4.jpg \
+       --prompt-file pixel_chars/<char>/prompt_SE.txt \
+       --refs <ref1.png> <SKILL_DIR>/mannequins/<arch>/<persp>/cards/ref2_walk_SE_2x4.png \
+       --size 4:3 --resolution 2K
+     ```
+     The helper delegates exactly one call to AGY's `image-generator` subagent and prints the real output path. AGY may return JPEG and choose its own resolution; use that path with the existing extraction and QC commands. It does not use a ToAPIs key or `--dangerously-skip-permissions`.
 
 ---
 

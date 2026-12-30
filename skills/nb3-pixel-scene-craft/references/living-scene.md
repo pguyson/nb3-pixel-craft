@@ -163,7 +163,14 @@ $PY ../_kit/pvown.py back own/answer_a.png own/card.json         # own/stall.png
 ```
 5. In `place.py`: `P.painted('stall', sub=os.path.join(HERE, 'own'))`. In `build_scene.py`: `CAST = ('Stall',)`, so that the 3D object is no longer seen but still throws its shadow. Then `./make.sh` from the start.
 
-No key? Give `own/card.png` and `own/card.txt` to any image tool that takes a picture and a text, save the answer, go on with step 4.
+**AGY CLI alternative (no ToAPIs key):** capture the printed path and use it for step 4.
+
+```bash
+A="$($PY $SKILL/scripts/agy_image.py --out own/answer_a.png --prompt-file own/card.txt --refs own/card.png --size 16:9 --resolution 2K)"
+$PY ../_kit/pvown.py back "$A" own/card.json
+```
+
+For another image tool without a key, give `own/card.png` and `own/card.txt` to it, save the answer, and go on with step 4.
 
 **The text decides the quality.** `--things` names every thing in the order that `card` prints (row by row, tall ones first), each with its material and its small parts. Compare "a flower stand" with a text that gives a finished one: "a round flower stand, mint and cream striped canvas roof with a scalloped rim and a brass knob, turned brass posts, a honey-coloured round wooden counter with zinc buckets of tulips, brown wrapping paper, a ball of string and a small chalk board, sage wooden panels with cream frames below". The rest of the text (view, grid, outline, light, background) is written by `card`.
 

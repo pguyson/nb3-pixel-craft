@@ -51,7 +51,7 @@ If one of them is not installed, say so and go on with what is described here.
 4. **One art pixel = one picture pixel.** No smooth scaling, no turning, no half steps, no second pixel size in one picture.
 5. **Outlines** are one pixel and dark plum, brown or dark green, never pure black. Three to four flat tones per material.
 6. **Only own or licensed pictures go to the image model**, never one of another game, not even "only for the style". Its shapes creep in, and it is not yours.
-7. **Pictures cost money.** Say how many and what they cost, and wait for a yes. One order at a time, one retry after 15 seconds on error 503, none on 429. The key stays in a file outside of the project and is never printed.
+7. **Say before generating and wait for a yes.** ToAPIs pictures have a dollar cost; `agy_image.py` uses your Antigravity quota instead. One order at a time, one retry after 15 seconds on error 503, none on 429. A ToAPIs key stays in a file outside the project and is never printed.
 8. **No people, no interface, no readable text** in the picture of a place.
 9. **Compare at 3x with a finished piece** of the same game before you show anything, and say yourself what is weak.
 
@@ -88,7 +88,12 @@ Start with 640 x 360 (nine tiles), paint one pilot tile, show it at 300 %, go on
 
 Ground stays neutral grey (R − B at most 18), trees are left out of the model and set in as sprites, every tile is painted 5.25 times enlarged (256 x 144 → 1344 x 756). The why, all commands and the prompts are in `painted-master.md` and the files it names.
 
-**Ordering pictures**, both roads: an image tool of your own agent that takes pictures (Antigravity's answers in 1344 x 756 by itself), or `scripts/toapis_nb3.py` with a ToAPIs key, or by hand through a web page. Files that come back as JPEG: `--extract median` with `atomic_domino.py commit`.
+**Ordering pictures**, both roads: an image tool of your own agent that takes pictures (Antigravity's answers in 1344 x 756 by itself), `scripts/agy_image.py` through authenticated Antigravity CLI without a ToAPIs key, `scripts/toapis_nb3.py` with a ToAPIs key, or by hand through a web page. The AGY helper prints the real path; AGY may choose JPEG and its own resolution. Files that come back as JPEG: `--extract median` with `atomic_domino.py commit`.
+
+```bash
+A="$($PY $SKILL/scripts/agy_image.py --out own/answer.png --prompt-file own/card.txt --refs own/card.png --size 16:9 --resolution 2K)"
+# use "$A" as the painted answer in the next step
+```
 
 ## Checks before you show it
 
@@ -118,7 +123,7 @@ Then look yourself, region by region, at 3x.
 | --- | --- |
 | `kit/` | the scene kit, copied into every project as `_kit`: parts, pixel stage, water, library of 30 things, the page |
 | `starter_scene/` | Heron Mill, the small finished scene |
-| `scripts/` | `new_project check_scene` (Road 1) · `maps_from_passes domino_v52 atomic_domino domino_tile_tools audit_map_completeness patch_1to1 asset_extractor_v2 qa_scene_audit water_25d_utils threejs_7pass_template` (Road 2) · `toapis_nb3` (orders pictures, both) |
+| `scripts/` | `new_project check_scene` (Road 1) · `maps_from_passes domino_v52 atomic_domino domino_tile_tools audit_map_completeness patch_1to1 asset_extractor_v2 qa_scene_audit water_25d_utils threejs_7pass_template` (Road 2) · `toapis_nb3 agy_image` (orders pictures, both) |
 | `tests/` | `python3 -m unittest discover -s SKILL/tests` for the tile tools |
 | `samples/` | pictures made with this skill |
 
