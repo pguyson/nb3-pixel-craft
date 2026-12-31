@@ -35,7 +35,7 @@ $PY $SKILL/scripts/prop_tool.py over painted/book_box_final.png out/book_box_fin
 $PY $SKILL/scripts/check_sprite.py book_box_new.png --metres 0.96 1.1 1.99
 ```
 
-**AGY CLI alternative (no ToAPIs key):** capture the printed path, since AGY may return JPEG.
+**Local Omarchy alternative (no ToAPIs key):** capture the printed path and dimensions. Optional `--upscale 4K` uses RealESRGAN x4 and requires ImageMagick for transparent alpha.
 
 ```bash
 A="$($PY $SKILL/scripts/agy_image.py --out a.png --prompt-file card.txt --refs card.png my_best_art.png --size 16:9 --resolution 2K)"
@@ -115,7 +115,7 @@ Answers in 2K are 2720 x 1530 (wide) or 1752 x 2336 (3:4, upright) with the scri
 ## 8. Money
 
 - One picture costs about .02 US dollars in 1K, .025 in 2K, .04 in 4K with ToAPIs. 2K is enough. 60 to 75 things with repeats came to between 1.5 and 2.3 dollars.
-- With `agy_image.py`, generation uses your Antigravity quota instead of those dollar figures. AGY may choose JPEG and its own resolution; use the printed path and measure the grid again.
+- With `agy_image.py`, generation is local and has no per-image fee. It uses Z-Image Turbo without references and Qwen Image 2.1 Turbo with references; use the printed path and measure the grid again.
 - First the list: how many pictures, what the chosen backend costs. Then wait for a yes.
 - `toapis_nb3.py` keeps a record (`toapi_ledger.json`) and starts nothing past `--cap` (10 dollars unless you say otherwise). A picture that is there already is not ordered again, so the same command can be run after an interruption.
 - Many at once: `--jobs jobs.json --out-dir raw --par 4`.

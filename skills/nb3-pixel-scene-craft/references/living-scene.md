@@ -163,7 +163,7 @@ $PY ../_kit/pvown.py back own/answer_a.png own/card.json         # own/stall.png
 ```
 5. In `place.py`: `P.painted('stall', sub=os.path.join(HERE, 'own'))`. In `build_scene.py`: `CAST = ('Stall',)`, so that the 3D object is no longer seen but still throws its shadow. Then `./make.sh` from the start.
 
-**AGY CLI alternative (no ToAPIs key):** capture the printed path and use it for step 4.
+**Local Omarchy alternative (no ToAPIs key):** capture the printed path and use it for step 4. Optional `--upscale 4K` uses RealESRGAN x4 and requires ImageMagick for transparent alpha.
 
 ```bash
 A="$($PY $SKILL/scripts/agy_image.py --out own/answer_a.png --prompt-file own/card.txt --refs own/card.png --size 16:9 --resolution 2K)"

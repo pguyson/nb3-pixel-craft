@@ -11,7 +11,7 @@ description: >-
   纸娃娃、换装、衣服图层、捏人、衣柜、发型、帽子、NPC 换衣服、坐下、喝茶、看书、人物动作、人和家具适配。
   Not for one complete character with its own drawing: use nb3-pixel-character-craft.
 license: MIT for code and text, CC0 1.0 for kit/body and samples (see LICENSE)
-compatibility: Python 3.9+ with Pillow, numpy and scipy. Painted clothes need an image model; `scripts/agy_image.py` uses authenticated Antigravity CLI without a ToAPIs key (ToAPIs is about US$0.05 a garment).
+compatibility: Python 3.9+ with Pillow, numpy and scipy. Painted clothes need an image model; `scripts/agy_image.py` uses local Omarchy models (Z-Image Turbo without references, Qwen Image 2.1 Turbo with references) and no ToAPIs key.
 ---
 
 # Paper doll: one body, clothes as layers
@@ -57,7 +57,7 @@ python3 $S/scripts/paper_doll.py cut look/sheet.png look/top_mine.png --kind top
 
 ## A new garment in five steps
 
-Say the backend and price first and wait for a yes: 2 pictures of 2K, about US$0.025 each with ToAPIs, or your Antigravity quota with `agy_image.py`.
+Say the backend and price first and wait for a yes: 2 pictures of 2K, about US$0.025 each with ToAPIs, or no per-image fee with local `agy_image.py`.
 
 ```bash
 D="python3 $S/scripts/paper_doll.py"; N="python3 $S/scripts/toapis_nb3.py --resolution 2K --env-file ~/keys.env"      # the file holds TOAPIS_API_KEY=...
@@ -73,7 +73,7 @@ $D cut sheet.png top_apron.png --kind top                                      #
 $D dress look me top_apron.png top_apron_shoes.png my_trousers.png             # 5  put it on and look at the walk
 ```
 
-**AGY CLI alternative (no ToAPIs key):** use the same steps, but capture each printed path because AGY may return JPEG.
+**Local Omarchy alternative (no ToAPIs key):** use the same steps; the helper prints the actual output path and dimensions. Optional `--upscale 4K` uses RealESRGAN x4 and requires ImageMagick for transparent alpha.
 
 ```bash
 N="python3 $S/scripts/agy_image.py --resolution 2K"
@@ -104,7 +104,7 @@ $D dress look me top_apron.png top_apron_shoes.png my_trousers.png
 | --- | --- |
 | `scripts/paper_doll.py` | design, sides, sheet, cut, dress, act, practise; `-h` shows everything |
 | `scripts/toapis_nb3.py` | sends a picture and a text to NB3, keeps a list of the costs, stops at `--cap` |
-| `scripts/agy_image.py` | generates one picture through authenticated Antigravity CLI, without a ToAPIs key |
+| `scripts/agy_image.py` | generates one picture through local Omarchy models, without a ToAPIs key |
 | `kit/body/body.png`, `body.json` | the body: 8 columns x 7 rows of 64 x 64; its poses, hands and lift |
 | `kit/figure.py` | makes body, sample clothes and things for the hand by code: change a number, run it again |
 | `samples/wardrobe/`, `samples/things/` | ten small examples: face, two hairstyles, sweater, tee, trousers, skirt, shoes; cup, book |

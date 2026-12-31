@@ -59,7 +59,7 @@ npx skills add cayden970207/nb3-pixel-craft
 
 **3. 看一眼，说哪里要改，再继续。** AI 助手会先做一个小测试。你看过、说好了，它才做剩下的。
 
-你不需要会画画，也不需要懂 3D。你需要一个能在你电脑上运行程序的 AI 助手。要画新图时，它还需要能用 Nano Banana 3：助手自带的生图工具、已登录的 `agy` CLI（无需 API 钥匙）、一把钥匙，或者你自己在网页上生图再存下来。本 fork 的 `tools/agy_image.py` 和各姊妹 skill 的 `scripts/agy_image.py` 提供单张图的 AGY 后端；AGY 可能返回 JPEG 并自行决定分辨率，请使用它打印的路径并运行通常的检查。
+你不需要会画画，也不需要懂 3D。你需要一个能在你电脑上运行程序的 AI 助手。要画新图时，它还需要一个生图后端：本 fork 的 `tools/agy_image.py` 和各姊妹 skill 的 `scripts/agy_image.py`（无引用时使用 Z-Image Turbo，有引用时使用 Qwen Image 2.1 Turbo）、助手自带的生图工具、一把钥匙，或者你自己在网页上生图再存下来。本地 helper 会打印实际路径；可选的 `--upscale 4K` 使用 RealESRGAN x4，透明图需要 ImageMagick 保留 alpha，请运行通常的检查。
 
 ---
 
@@ -302,7 +302,7 @@ npx skills add cayden970207/nb3-pixel-craft
 
 ## 要花多少钱
 
-工具免费。下面的美元数字是 ToAPIs 的价格（每张 2K 图约 US$0.025）。使用 `agy_image.py` 时，生成消耗你的 Antigravity 配额；在小测试前先告诉用户会用哪种后端以及预计费用。
+工具免费。下面的美元数字是 ToAPIs 的价格（每张 2K 图约 US$0.025）。使用 `agy_image.py` 时，生成使用本地模型，没有单张图片费用；在小测试前先启动所需的本地模型。
 
 | | 几张图 | 大约 |
 |---|---|---|
@@ -350,7 +350,7 @@ npx skills add cayden970207/nb3-pixel-craft
 - 先做一个小测试，再做剩下的。
 - 不要写进技能自己的文件夹，在用户的项目里另开一个。
 - 只把用户自己的、或可以使用的图交给生图模型，绝不用别的游戏的图。
-- ToAPIs 钥匙放在项目外面的文件里，不显示，不提交；AGY 使用自己保存的登录信息。
+- ToAPIs 钥匙放在项目外面的文件里，不显示，不提交；本地 helper 从 `~/.config/omarchy/agent-local/key` 读取 Omarchy 的密钥，也不会显示它。
 - 做好的像素图不放大、不旋转、不模糊，只移动整个像素。
 - 先跑检查，再放大三倍自己看。没检查的地方要说出来。
 

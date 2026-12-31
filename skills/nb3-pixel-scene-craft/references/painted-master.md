@@ -28,7 +28,7 @@ Contents: 1 Rules · 2 Mode A, from a grey model · 3 Mode B, from a flat pictur
 7. **No trees in the grey model.** Empty round pits with soil. Trees are set in later as sprites, pixel for pixel.
 8. **Camera:** azimuth 45, elevation 30.0 (true 2:1). Not 35.264.
 9. **No people, no interface, no readable text** in the base picture.
-10. **Image calls:** one at a time per tool (two to four when the tiles do not touch), one retry after 15 seconds on error 503, none on 429. An agent with an image tool of its own that answers in 1344 x 756 needs no key (Antigravity does). For headless AGY, use `scripts/agy_image.py` and its printed path; it needs no ToAPIs key but may choose JPEG and its own resolution. Otherwise `scripts/toapis_nb3.py`, or carry guide and answer by hand through a web page. Answers that come as JPEG: add `--extract median` to `commit`.
+10. **Image calls:** one at a time per tool (two to four when the tiles do not touch), one retry after 15 seconds on error 503, none on 429. An agent with an image tool of its own that answers in 1344 x 756 needs no key. For local generation, use `scripts/agy_image.py` and its printed path; it uses Z-Image Turbo without references and Qwen Image 2.1 Turbo with references, and needs no ToAPIs key. Optional `--upscale 4K` uses RealESRGAN x4 and requires ImageMagick for transparent alpha. Otherwise `scripts/toapis_nb3.py`, or carry guide and answer by hand through a web page. Answers that come as JPEG: add `--extract median` to `commit`.
 11. **After every full build and every repainted tile: restitch and audit** (step 4 below), before anybody sees it.
 
 ---

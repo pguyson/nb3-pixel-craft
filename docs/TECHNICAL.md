@@ -86,9 +86,9 @@ Everything below is **100% clean-room original**, bundled right inside this repo
 | **⭐ `starters/`** | **15 Studio-Grade Style Starters** (`12 humanoid: 4 archetypes × 3 styles` + **`3 V3 quadruped pets: Shiba Inu, Calico Cat, Teacup Pet Piggy`** + 2 bonus Xianxia `64×64` starters), each with a 1:1 transparent PNG & ready-to-drop `512×512 #FF00FF` NB3 card | **CC0-1.0** |
 | **🦴 `mannequins/`** | **40 Procedural CC0 2-Bone IK Mannequin Sheets (1,952 frames total, `0` clipping!)** covering **Humanoid `iso8` + `topdown4`** (`V5.3` 24 sheets), **2D Side-Scroller `side2`** (`side_chibi_64`, 4 sheets), AND **🆕 V3 Parametric Quadruped `quad_iso8`** (`cat_chibi / dog_shiba / teacup_piggy / fox_spirit`, 12 sheets + 60 `200×150` `2×4` cards!) | **CC0-1.0** |
 | **🎭 `mannequins/actions/`** | **14 Universal Everyday NPC Action Skeletons** (`studio_64`, 2-dir & 4-dir, 4-frame loops — sleeping, tea-toasting, eating, chatting, arguing, bowing, clapping, waving, stretching, etc.) with strict `propScope` rules (zero furniture baked in!) | **CC0-1.0** |
-| **🛠️ `tools/`** | **8 Zero-Setup Python CLI Scripts** (`uv run --with pillow --with numpy`): V5.3 humanoid generator (`build_mannequin_library.py`), AGY CLI image backend (`agy_image.py`), V2 `side2` generator (`build_side2_mannequins.py`), **🆕 V3 Agent-Adaptive Parametric Quadruped CLI (`build_quad_mannequins.py`)**, V3 native-pitch + pink-safe fixed-slot extractor (`extract_nb3_strip.py`), stabilizer & gait QC (`stabilize_strip.py`), and auto-mirroring sheet assembler (`assemble_sheet.py`) | **MIT** |
+| **🛠️ `tools/`** | **8 Zero-Setup Python CLI Scripts** (`uv run --with pillow --with numpy`): V5.3 humanoid generator (`build_mannequin_library.py`), local Omarchy image backend (`agy_image.py`), V2 `side2` generator (`build_side2_mannequins.py`), **🆕 V3 Agent-Adaptive Parametric Quadruped CLI (`build_quad_mannequins.py`)**, V3 native-pitch + pink-safe fixed-slot extractor (`extract_nb3_strip.py`), stabilizer & gait QC (`stabilize_strip.py`), and auto-mirroring sheet assembler (`assemble_sheet.py`) | **MIT** |
 | **🆕 `skills/`** | **3 complete sister skills**: living scenes with a finished starter place and 30 ready props, single props / plants / small animals, and a paper doll with a body and ten sample pieces. Each with its own `SKILL.md`, `LICENSE` and samples | **MIT** code · **CC0-1.0** art |
-| **📖 `SKILL.md` & `references/`** | **Full V3 Agent Runbook** (4-question onboarding, Pilot Gate, Agent-Adaptive Species Morph Protocol, Mode A Auto + Mode B Web Relay + Mode C AGY CLI), battle-tested NB3 prompt cookbook (`prompt-templates.md`, incl. **Templates S1/S2 & Q1/Q2**), Godot 4 / Unity / Phaser 3 / RPG Maker import cheat sheet (`engine-import-guide.md`), and **🆕 V3.1 living-motion guide** (`living-motion-guide.md`) | **MIT** |
+| **📖 `SKILL.md` & `references/`** | **Full V3 Agent Runbook** (4-question onboarding, Pilot Gate, Agent-Adaptive Species Morph Protocol, Mode A Auto + Mode B Web Relay + Mode C Local Omarchy models), battle-tested NB3 prompt cookbook (`prompt-templates.md`, incl. **Templates S1/S2 & Q1/Q2**), Godot 4 / Unity / Phaser 3 / RPG Maker import cheat sheet (`engine-import-guide.md`), and **🆕 V3.1 living-motion guide** (`living-motion-guide.md`) | **MIT** |
 | **🖥️ `viewer/index.html`** | **Interactive Local Browser Viewer** with strict integer pixel scaling, starter prompt copier, 8-dir compass inspector, and playable WASD courtyard sandbox | **MIT** |
 
 ---
@@ -209,7 +209,7 @@ From the card to a painted figure in one order (about US$0.025), cut by `extract
 | **Complete `iso8` Walk / Run / Idle** (8 dirs × 8 frames) | `S, SE, E, NE, N` (5 dirs) | `NW←NE`, `W←E`, `SW←SE` | **5 calls** | 10 calls |
 | **Universal Everyday NPC Action** (`studio_64`, 4 frames) | `SE` (2-dir) / `SE, NE` (4-dir) | `SW←SE`, `NW←NE` | **1–2 calls** | 1–2 calls |
 
-> Works in **Mode A** (Agent built-in image tool / API), **Mode B** (Zero-API Web Relay with Gemini / Flow / AI Studio), and **Mode C** (`agy` CLI through `tools/agy_image.py`, using Antigravity authentication instead of a ToAPIs key). AGY may return JPEG and choose its own resolution; use the printed artifact path and the usual extraction/QC.
+> Works in **Mode A** (Agent built-in image tool / API), **Mode B** (Zero-API Web Relay with Gemini / Flow / AI Studio), and **Mode C** (local Omarchy models through `tools/agy_image.py`: Z-Image Turbo for text-only and Qwen Image 2.1 Turbo for references). Optional `--upscale 4K` uses RealESRGAN x4 and ImageMagick for transparent alpha. Use the printed artifact path and the usual extraction/QC.
 
 ---
 
@@ -357,7 +357,7 @@ nb3-pixel-craft/
 │   ├── build_action_mannequins.py # The 14 everyday actions as grey figures and pose cards
 │   ├── build_side2_mannequins.py  # V2 2D Side-Scroller Chibi CC0 generator (idle/walk/run/jump)
 │   ├── build_quad_mannequins.py   # V3 Agent-adaptive parametric quadruped generator (quad_iso8)
-│   ├── agy_image.py               # One keyless Antigravity CLI image generation
+│   ├── agy_image.py               # Local generation/editing and optional AI 4K upscaling
 │   ├── extract_nb3_strip.py       # Lossless virtual-grid + V2 --auto-pitch native-pitch extractor
 │   ├── stabilize_strip.py         # Rigid head/hat stabilizer & honest gait physics QC
 │   └── assemble_sheet.py          # One-click sheet stitcher, auto-mirror & QC auditor (iso8/topdown4/side2/quad_iso8)

@@ -13,7 +13,7 @@ Lengths and radii are the numbers in `A` and `body()` of `kit/figure.py`. Change
 
 ## A painted body
 
-The one in `kit/body` is made of round shapes: neutral, exact, a little plain. A painted one looks richer. Plan four to six pictures of 2K (about US$0.025 each with ToAPIs, or your Antigravity quota with `scripts/agy_image.py`), say the backend first and wait for a yes.
+The one in `kit/body` is made of round shapes: neutral, exact, a little plain. A painted one looks richer. Plan four to six pictures of 2K (about US$0.025 each with ToAPIs, or no per-image fee with local `scripts/agy_image.py`), say the backend first and wait for a yes. Optional `--upscale 4K` uses local RealESRGAN x4 and requires ImageMagick for transparent alpha.
 
 1. The card: `python3 $S/scripts/paper_doll.py sheet card.png --kind set --clothes nothing` lays the 56 cells out. Send it in 3:4 and 2K with this text instead of its `.txt`:
 
